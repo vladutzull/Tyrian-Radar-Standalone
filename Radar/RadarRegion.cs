@@ -1,5 +1,6 @@
 using Il2CppInterop.Runtime;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Radar
 {
@@ -37,18 +38,14 @@ namespace Radar
                 _center += corner;
             _center /= worldCorners.Length;
 
-            _root = new GameObject("RadarRegion", new Il2CppSystem.Type[] { Il2CppType.Of<RectTransform>() });
+            _root = new GameObject("RadarRegion", Il2CppType.Of<RectTransform>());
             var rootRect = _root.GetComponent<RectTransform>();
             rootRect.SetParent(RadarHudLayout.BorderTransform, false);
             rootRect.localScale = Vector3.one;
             rootRect.anchorMin = rootRect.anchorMax = rootRect.pivot = new Vector2(0.5f, 0.5f);
             rootRect.anchoredPosition = Vector2.zero;
 
-            var fillObject = new GameObject("RadarRegionFill", new Il2CppSystem.Type[]
-            {
-                Il2CppType.Of<RectTransform>(),
-                Il2CppType.Of<CanvasRenderer>(),
-            });
+            var fillObject = new GameObject("RadarRegionFill", Il2CppType.Of<RectTransform>(), Il2CppType.Of<CanvasRenderer>());
             fillObject.transform.SetParent(_root.transform, false);
 
             var fillRect = fillObject.GetComponent<RectTransform>();
@@ -56,9 +53,9 @@ namespace Radar
             fillRect.anchoredPosition = Vector2.zero;
             fillRect.sizeDelta = RadarHudLayout.BorderTransform.sizeDelta;
 
-            _fill = fillObject.AddComponent<PolygonGraphic>();
+            _fill = fillObject.AddComponent(typeof(PolygonGraphic)).Cast<PolygonGraphic>();
 
-            UpdateVisual();
+            _fill.useLegacyMeshGeneration = false;
         }
 
         public void UpdateVisual()

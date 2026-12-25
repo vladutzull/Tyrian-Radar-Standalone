@@ -1,6 +1,5 @@
 using EFT;
 using EFT.InventoryLogic;
-using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
@@ -14,7 +13,9 @@ namespace Radar.Patches
     internal class CorpseSearchedPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod() =>
-            AccessTools.Method(typeof(EftGamePlayerOwner), "ShowInventoryScreenLoot");
+            typeof(EftGamePlayerOwner).GetMethod(
+                nameof(EftGamePlayerOwner.ShowInventoryScreenLoot),
+                BindingFlags.Public | BindingFlags.Instance)!;
 
         [PatchPostfix]
         private static void Postfix(CompoundItem loot)

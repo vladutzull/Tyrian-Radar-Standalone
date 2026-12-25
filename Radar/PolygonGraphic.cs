@@ -1,4 +1,5 @@
-using System;
+using Il2CppInterop.Runtime.Attributes;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,6 +11,8 @@ namespace Radar
     /// </summary>
     public class PolygonGraphic : Graphic
     {
+        public PolygonGraphic(System.IntPtr pointer) : base(pointer) { }
+
         /// <summary>Width of the alpha falloff around the polygon, in pixels.</summary>
         public float edgeFade = 8f;
 
@@ -21,11 +24,7 @@ namespace Radar
 
         private Mesh? _mesh;
 
-        // Required by IL2CPP interop for injected Unity component types.
-        public PolygonGraphic(IntPtr pointer) : base(pointer)
-        {
-        }
-
+        [HideFromIl2Cpp]
         public void UpdatePolygon(IList<Vector2> newPoints)
         {
             _points.Clear();
@@ -36,15 +35,13 @@ namespace Radar
         }
 
         /// <summary>
-        /// Unity 6's Graphic rebuild path does not reliably initialize the shared VertexHelper for
-        /// injected graphics, so build the mesh directly and hand it to the CanvasRenderer.
+        /// Unity 6's shared Graphic VertexHelper is not reliably initialized for injected IL2CPP
+        /// graphics, so build the mesh directly and hand it to the CanvasRenderer.
         /// </summary>
         public override void UpdateGeometry()
         {
             if (_mesh == null)
-            {
                 _mesh = new Mesh { name = "RadarRegionMesh", hideFlags = HideFlags.HideAndDontSave };
-            }
 
             BuildMesh(_mesh);
             canvasRenderer.SetMesh(_mesh);
@@ -101,9 +98,9 @@ namespace Radar
                 AddTriangle(i0 + 3, i0, i0 + 1);
             }
 
-            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> vertices = _vertices.ToArray();
-            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color32> colors = _colors.ToArray();
-            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int> triangles = _triangles.ToArray();
+            Il2CppStructArray<Vector3> vertices = _vertices.ToArray();
+            Il2CppStructArray<Color32> colors = _colors.ToArray();
+            Il2CppStructArray<int> triangles = _triangles.ToArray();
 
             mesh.vertices = vertices;
             mesh.colors32 = colors;

@@ -1,6 +1,5 @@
 using EFT;
 using EFT.Interactive;
-using Il2CppInterop.Runtime.InteropTypes;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -27,18 +26,22 @@ namespace Radar
             if (!RadarConfig.MinefieldEnabled.Value)
                 return;
 
-            if (_gameWorld.MineManager != null)
+            if (_gameWorld.MineManager?.Mines is { } mines)
             {
-                foreach (MineDirectional mine in _gameWorld.MineManager.Mines)
-                    _blips.Add(new BlipOther(mine.GetInstanceID().ToString(), mine.transform, false, BlipKind.Mine));
+                foreach (var mine in mines)
+                {
+                    if (mine != null)
+                        _blips.Add(new BlipOther(mine.GetInstanceID().ToString(), mine.transform, BlipKind.Mine));
+                }
             }
 
-            foreach (BorderZone zone in LocationScene.GetAllObjects<BorderZone>(false))
+            // Generated IL2CPP wrappers expose the zone fields as properties. The managed
+            // wrapper can be a BorderZone even when the native instance is a Minefield.
+            if (_gameWorld.BorderZones is not { } zones) return;
+            foreach (var zone in zones)
             {
-                if (zone.TryCast<Minefield>() == null)
-                    continue;
-
-                _regions.Add(new RadarRegion(BuildCorners(zone)));
+                if (zone != null && zone.TryCast<Minefield>() != null)
+                    _regions.Add(new RadarRegion(BuildCorners(zone)));
             }
         }
 
@@ -73,8 +76,8 @@ namespace Radar
         /// </remarks>
         private static Vector3[] BuildCorners(BorderZone zone)
         {
-            Vector4 triggerZoneSettings = zone._triggerZoneSettings;
-            Vector3 extents = zone._extents;
+            var triggerZoneSettings = zone._triggerZoneSettings;
+            var extents = zone._extents;
 
             Transform transform = zone.transform;
             Vector3 scale = transform.lossyScale;

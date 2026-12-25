@@ -79,7 +79,7 @@ namespace Radar
         {
             if (blip == null || blipImage == null) return;
 
-            Sprite[] targetBlips = AssetFileManager.NormalEnemyBlips;
+            Sprite[] targetBlips = RadarHudLayout.IsClassic ? AssetFileManager.NormalEnemyBlips : AssetFileManager.Dots;
 
             switch (_enemyPlayer.Profile.Info.Side)
             {
@@ -96,7 +96,7 @@ namespace Radar
                             blipImage.color = Color.red;
                             break;
                         default:
-                            targetBlips = AssetFileManager.BossEnemyBlips;
+                            targetBlips = RadarHudLayout.IsClassic ? AssetFileManager.BossEnemyBlips : AssetFileManager.Diamonds;
                             blipImage.color = RadarConfig.BossColor.Value;
                             break;
                     }
@@ -130,9 +130,7 @@ namespace Radar
 
             if (_outline == null && RadarConfig.CorpseTypeEnabled.Value)
             {
-                _outline = blipImage.GetComponent<Outline>();
-                if (_outline == null)
-                    _outline = blipImage.gameObject.AddComponent<Outline>();
+                _outline = blipImage.gameObject.AddComponent<Outline>();
                 _outline.effectDistance = new Vector2(1, -1);
             }
             else if (_outline != null && !RadarConfig.CorpseTypeEnabled.Value)
