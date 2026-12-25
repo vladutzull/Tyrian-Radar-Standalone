@@ -17,6 +17,7 @@ namespace Radar
         private readonly Player _enemyPlayer;
         private Outline? _outline;
         private bool _isDead;
+        private bool _isSearched;
         private bool _visible;
         private float _lastUpdateTime = Time.time;
 
@@ -26,6 +27,9 @@ namespace Radar
         }
 
         public void UpdateLastFireTime(float lastFireTime) => _lastUpdateTime = lastFireTime;
+
+        /// <summary>Flags the body as searched, which clears its corpse X once the loot window opened.</summary>
+        public void MarkSearched() => _isSearched = true;
 
         public void Update(bool updatePosition)
         {
@@ -46,7 +50,13 @@ namespace Radar
                     _isDead = true;
 
                 if (_isDead)
+                {
                     visible &= RadarConfig.CorpseEnabled.Value;
+
+                    // Once the body has been searched the X clears, marking it as loot taken care of.
+                    if (_isSearched && RadarConfig.HideSearchedCorpse.Value)
+                        visible = false;
+                }
             }
 
             if (_visible && !visible)
@@ -104,7 +114,10 @@ namespace Radar
                 targetBlips = AssetFileManager.DeadEnemyBlips;
                 // Corpses are all drawn in the corpse colour; the outline preserves which faction it was.
                 UpdateCorpseOutline(blipImage.color);
-                blipImage.color = RadarConfig.CorpseColor.Value;
+                // A searched body paints its X in the searched colour unless hiding takes priority.
+                blipImage.color = _isSearched && !RadarConfig.HideSearchedCorpse.Value
+                    ? RadarConfig.SearchedCorpseColor.Value
+                    : RadarConfig.CorpseColor.Value;
             }
 
             blipImage.sprite = PickSpriteForHeight(targetBlips);
@@ -117,7 +130,9 @@ namespace Radar
 
             if (_outline == null && RadarConfig.CorpseTypeEnabled.Value)
             {
-                _outline = blipImage.GetOrAddComponent<Outline>();
+                _outline = blipImage.GetComponent<Outline>();
+                if (_outline == null)
+                    _outline = blipImage.gameObject.AddComponent<Outline>();
                 _outline.effectDistance = new Vector2(1, -1);
             }
             else if (_outline != null && !RadarConfig.CorpseTypeEnabled.Value)

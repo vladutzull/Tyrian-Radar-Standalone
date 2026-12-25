@@ -1,3 +1,5 @@
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using System;
 using System.IO;
 using System.Reflection;
@@ -44,9 +46,25 @@ namespace Radar
 
             try
             {
-                AssetBundle bundle = AssetBundle.LoadFromStream(bundleStream);
-                RadarHudPrefab = bundle.LoadAsset<GameObject>(HudPrefabPath)!;
-                RadarBlipHudPrefab = bundle.LoadAsset<GameObject>(BlipPrefabPath)!;
+                byte[] bundleBytes = ReadAllBytes(bundleStream);
+                Il2CppStructArray<byte> bundleData = bundleBytes;
+                AssetBundle bundle = AssetBundle.LoadFromMemory(bundleData);
+                if (bundle == null)
+                {
+                    RadarPlugin.Log.LogError($"Failed to load embedded AssetBundle: {BundleResource}");
+                    return;
+                }
+
+                GameObject? hudPrefab = bundle.LoadAsset(HudPrefabPath, Il2CppType.Of<GameObject>())?.TryCast<GameObject>();
+                GameObject? blipPrefab = bundle.LoadAsset(BlipPrefabPath, Il2CppType.Of<GameObject>())?.TryCast<GameObject>();
+                if (hudPrefab == null || blipPrefab == null)
+                {
+                    RadarPlugin.Log.LogError($"Embedded AssetBundle is missing prefabs: hud={hudPrefab != null}, blip={blipPrefab != null}");
+                    return;
+                }
+
+                RadarHudPrefab = hudPrefab;
+                RadarBlipHudPrefab = blipPrefab;
 
                 NormalEnemyBlips = LoadBlipSet("normal_enemy");
                 BossEnemyBlips = LoadBlipSet("boss_enemy");
@@ -63,6 +81,13 @@ namespace Radar
             {
                 RadarPlugin.Log.LogError($"Error loading assets: {e}");
             }
+        }
+
+        private static byte[] ReadAllBytes(Stream stream)
+        {
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
         }
 
         private static Sprite[] LoadBlipSet(string name) => new[]
@@ -83,11 +108,11 @@ namespace Radar
                 return null!;
             }
 
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
+            byte[] bytes = ReadAllBytes(stream);
 
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!ImageConversion.LoadImage(texture, buffer.ToArray(), true))
+            Il2CppStructArray<byte> imageData = bytes;
+            if (!ImageConversion.LoadImage(texture, imageData, true))
             {
                 RadarPlugin.Log.LogError($"Failed to decode PNG resource: {resourceName}");
                 return null!;

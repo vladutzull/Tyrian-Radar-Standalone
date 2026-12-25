@@ -1,7 +1,6 @@
 using EFT;
 using UnityEngine;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace Radar
 {
@@ -63,7 +62,9 @@ namespace Radar
             blip.transform.localPosition = Vector3.zero;
             blip.transform.localRotation = Quaternion.identity;
 
-            if (blip.transform.Find("Blip/RadarEnemyBlip") is RectTransform blipTransform)
+            Transform? found = blip.transform.Find("Blip/RadarEnemyBlip");
+            RectTransform? blipTransform = found != null ? found.TryCast<RectTransform>() : null;
+            if (blipTransform != null)
             {
                 blipImage = blipTransform.GetComponent<Image>();
                 blipImage.color = Color.clear;

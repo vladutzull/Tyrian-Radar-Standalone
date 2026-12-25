@@ -24,17 +24,17 @@ namespace Radar
             if (!RadarConfig.ExfilEnabled.Value)
                 return;
 
-            foreach (ExfiltrationPoint point in LocationScene.GetAllObjects<ExfiltrationPoint>())
+            foreach (ExfiltrationPoint point in LocationScene.GetAllObjects<ExfiltrationPoint>(false))
             {
                 // Extracts are side and spawn specific; only show the ones this player can actually use.
                 if (!point.InfiltrationMatch(_player))
                     continue;
 
                 RadarPlugin.Log.LogDebug($"Exfil {point.Settings.Name} ({point.Status}) at {point.transform.position}");
-                _blips.Add(new BlipOther(point.Id, point.transform, false, BlipKind.Exfil));
+                _blips.Add(new BlipOther(point.Id.ToString(), point.transform, false, BlipKind.Exfil));
             }
 
-            foreach (TransitPoint transit in LocationScene.GetAllObjects<TransitPoint>())
+            foreach (TransitPoint transit in LocationScene.GetAllObjects<TransitPoint>(false))
             {
                 RadarPlugin.Log.LogDebug($"Transit {transit.name} (enabled: {transit.Enabled}) at {transit.transform.position}");
                 _blips.Add(new BlipOther(transit.name, transit.transform, false, BlipKind.Transit));

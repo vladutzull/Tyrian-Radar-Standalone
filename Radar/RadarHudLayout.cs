@@ -40,7 +40,7 @@ namespace Radar
         public RectTransform PulseTransform { get; }
 
         private readonly Transform _hudRoot;
-        private readonly GameObject _fpsCamera;
+        private readonly Transform _fpsCamera;
         private readonly RectTransform _baseTransform;
         private readonly GameObject _baseObject;
         private readonly Canvas _canvas;
@@ -52,20 +52,20 @@ namespace Radar
         private GameObject? _compassGlass;
         private bool _compassVisible;
 
-        public RadarHudLayout(Transform hudRoot, GameObject fpsCamera)
+        public RadarHudLayout(Transform hudRoot, Transform fpsCamera)
         {
             _hudRoot = hudRoot;
             _fpsCamera = fpsCamera;
 
-            _baseTransform = (RectTransform)hudRoot.Find("Radar");
+            _baseTransform = hudRoot.Find("Radar").TryCast<RectTransform>();
             _baseObject = _baseTransform.gameObject;
             _initialScale = _baseTransform.localScale;
 
-            BorderTransform = (RectTransform)hudRoot.Find("Radar/RadarBorder");
+            BorderTransform = hudRoot.Find("Radar/RadarBorder").TryCast<RectTransform>();
             BorderTransform.SetAsLastSibling();
             _borderImage = BorderTransform.GetComponent<Image>();
 
-            PulseTransform = (RectTransform)hudRoot.Find("Radar/RadarPulse");
+            PulseTransform = hudRoot.Find("Radar/RadarPulse").TryCast<RectTransform>();
             _pulseImage = PulseTransform.GetComponent<Image>();
 
             _backgroundImage = hudRoot.Find("Radar/RadarBackground").GetComponent<Image>();
@@ -98,7 +98,7 @@ namespace Radar
         {
             if (RadarConfig.CompassEnabled.Value) return;
 
-            _baseTransform.position = new Vector2(RadarConfig.OffsetX.Value, RadarConfig.OffsetY.Value);
+            _baseTransform.position = new Vector3(RadarConfig.OffsetX.Value, RadarConfig.OffsetY.Value, 0f);
         }
 
         /// <summary>Applies the configured HUD size. No-op in compass mode, which has a fixed scale.</summary>
@@ -118,7 +118,7 @@ namespace Radar
             BorderTransform.eulerAngles = new Vector3(0, 0, _hudRoot.parent.eulerAngles.y);
 
         public void SetCompassParent(bool attachToCompass) =>
-            _hudRoot.SetParent(attachToCompass && _compassGlass != null ? _compassGlass.transform : _fpsCamera.transform);
+            _hudRoot.SetParent(attachToCompass && _compassGlass != null ? _compassGlass.transform : _fpsCamera);
 
         /// <summary>
         /// Latches the radar onto the compass glass once it exists. The glass is spawned lazily by the
@@ -157,7 +157,7 @@ namespace Radar
                 _canvas.worldCamera = null;
             }
 
-            _hudRoot.SetParent(_fpsCamera.transform);
+            _hudRoot.SetParent(_fpsCamera);
             _hudRoot.rotation = Quaternion.identity;
 
             ApplyPosition();

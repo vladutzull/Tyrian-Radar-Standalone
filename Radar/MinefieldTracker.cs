@@ -1,8 +1,7 @@
 using EFT;
 using EFT.Interactive;
+using Il2CppInterop.Runtime.InteropTypes;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using UnityEngine;
 
 namespace Radar
@@ -12,16 +11,6 @@ namespace Radar
     /// </summary>
     internal sealed class MinefieldTracker
     {
-        private const BindingFlags InstanceFields =
-            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-
-        // Declared on BorderZone: protected up to 4.0.0, public from 4.1.1 - hence both binding flags.
-        private static readonly FieldInfo? TriggerZoneSettingsField =
-            typeof(BorderZone).GetField("_triggerZoneSettings", InstanceFields);
-
-        private static readonly FieldInfo? ExtentsField =
-            typeof(BorderZone).GetField("_extents", InstanceFields);
-
         private readonly GameWorld _gameWorld;
         private readonly List<BlipOther> _blips = new List<BlipOther>();
         private readonly List<RadarRegion> _regions = new List<RadarRegion>();
@@ -38,28 +27,19 @@ namespace Radar
             if (!RadarConfig.MinefieldEnabled.Value)
                 return;
 
-            foreach (var mine in _gameWorld.MineManager.Mines)
-                _blips.Add(new BlipOther(mine.GetInstanceID().ToString(), mine.transform, false, BlipKind.Mine));
-
-            if (TriggerZoneSettingsField == null || ExtentsField == null)
+            if (_gameWorld.MineManager != null)
             {
-                // Individual mines still show; only the shaded footprint is lost.
-                RadarPlugin.Log.LogWarning(
-                    "BorderZone._triggerZoneSettings / _extents not found - minefield outlines disabled.");
-                return;
+                foreach (MineDirectional mine in _gameWorld.MineManager.Mines)
+                    _blips.Add(new BlipOther(mine.GetInstanceID().ToString(), mine.transform, false, BlipKind.Mine));
             }
 
-            var zones = LocationScene.GetAllObjects<BorderZone>().ToArray();
-            foreach (var zone in zones)
+            foreach (BorderZone zone in LocationScene.GetAllObjects<BorderZone>(false))
             {
-                if (zone.GetType().Name == "Minefield")
-                {
-                    _regions.Add(new RadarRegion(BuildCorners(zone)));
-                }
-            }
+                if (zone.TryCast<Minefield>() == null)
+                    continue;
 
-            //foreach (Minefield zone in LocationScene.GetAllObjects<Minefield>())
-            //    _regions.Add(new RadarRegion(BuildCorners(zone)));
+                _regions.Add(new RadarRegion(BuildCorners(zone)));
+            }
         }
 
         public void Clear()
@@ -93,8 +73,8 @@ namespace Radar
         /// </remarks>
         private static Vector3[] BuildCorners(BorderZone zone)
         {
-            var triggerZoneSettings = (Vector4)TriggerZoneSettingsField!.GetValue(zone);
-            var extents = (Vector3)ExtentsField!.GetValue(zone);
+            Vector4 triggerZoneSettings = zone._triggerZoneSettings;
+            Vector3 extents = zone._extents;
 
             Transform transform = zone.transform;
             Vector3 scale = transform.lossyScale;

@@ -1,7 +1,7 @@
 using EFT;
 using EFT.InventoryLogic;
-using JetBrains.Annotations;
-using SPT.Reflection.Patching;
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 using UnityEngine;
 
@@ -13,10 +13,10 @@ namespace Radar.Patches
     internal class PlayerOnMakingShotPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod() =>
-            typeof(Player).GetMethod("OnMakingShot", BindingFlags.Public | BindingFlags.Instance);
+            AccessTools.Method(typeof(Player), "OnMakingShot", new[] { typeof(IWeapon), typeof(Vector3) });
 
         [PatchPostfix]
-        private static void PostFix(Player __instance, [NotNull] IWeapon weapon, Vector3 force)
+        private static void Postfix(Player __instance, IWeapon weapon, Vector3 force)
         {
             if (__instance == null)
                 return;

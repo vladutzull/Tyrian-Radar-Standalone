@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,6 +19,13 @@ namespace Radar
         private readonly List<int> _triangles = new List<int>();
         private readonly List<Color32> _colors = new List<Color32>();
 
+        private Mesh? _mesh;
+
+        // Required by IL2CPP interop for injected Unity component types.
+        public PolygonGraphic(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public void UpdatePolygon(IList<Vector2> newPoints)
         {
             _points.Clear();
@@ -27,8 +35,33 @@ namespace Radar
             SetVerticesDirty();
         }
 
-        [System.Obsolete("Required for compatibility with EFT's legacy uGUI mesh path.")]
-        protected override void OnPopulateMesh(Mesh mesh)
+        /// <summary>
+        /// Unity 6's Graphic rebuild path does not reliably initialize the shared VertexHelper for
+        /// injected graphics, so build the mesh directly and hand it to the CanvasRenderer.
+        /// </summary>
+        public override void UpdateGeometry()
+        {
+            if (_mesh == null)
+            {
+                _mesh = new Mesh { name = "RadarRegionMesh", hideFlags = HideFlags.HideAndDontSave };
+            }
+
+            BuildMesh(_mesh);
+            canvasRenderer.SetMesh(_mesh);
+        }
+
+        public override void OnDestroy()
+        {
+            if (_mesh != null)
+            {
+                Destroy(_mesh);
+                _mesh = null;
+            }
+
+            base.OnDestroy();
+        }
+
+        private void BuildMesh(Mesh mesh)
         {
             mesh.Clear();
             if (_points.Count < 3) return;
@@ -68,9 +101,14 @@ namespace Radar
                 AddTriangle(i0 + 3, i0, i0 + 1);
             }
 
-            mesh.SetVertices(_vertices);
-            mesh.SetTriangles(_triangles, 0);
-            mesh.SetColors(_colors);
+            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> vertices = _vertices.ToArray();
+            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color32> colors = _colors.ToArray();
+            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int> triangles = _triangles.ToArray();
+
+            mesh.vertices = vertices;
+            mesh.colors32 = colors;
+            mesh.triangles = triangles;
+            mesh.RecalculateBounds();
         }
 
         private void AddVertex(Vector2 position, Color32 color)

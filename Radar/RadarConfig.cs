@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using UnityEngine;
 
 namespace Radar
@@ -32,6 +33,7 @@ namespace Radar
         // Advanced
         public static ConfigEntry<bool> CorpseEnabled { get; private set; } = null!;
         public static ConfigEntry<bool> CorpseTypeEnabled { get; private set; } = null!;
+        public static ConfigEntry<bool> HideSearchedCorpse { get; private set; } = null!;
         public static ConfigEntry<KeyboardShortcut> ToggleCorpseKey { get; private set; } = null!;
         public static ConfigEntry<bool> LootEnabled { get; private set; } = null!;
         public static ConfigEntry<bool> WishlistLootEnabled { get; private set; } = null!;
@@ -58,6 +60,7 @@ namespace Radar
         public static ConfigEntry<Color> LootColor { get; private set; } = null!;
         public static ConfigEntry<Color> WishlistLootColor { get; private set; } = null!;
         public static ConfigEntry<Color> CorpseColor { get; private set; } = null!;
+        public static ConfigEntry<Color> SearchedCorpseColor { get; private set; } = null!;
         public static ConfigEntry<Color> BackgroundColor { get; private set; } = null!;
         public static ConfigEntry<Color> MinefieldColor { get; private set; } = null!;
 
@@ -79,6 +82,7 @@ namespace Radar
             CorpseEnabled = config.Bind(AdvancedSection, Key("radar_corpse_enable"), false);
             CorpseTypeEnabled = config.Bind(AdvancedSection, Key("radar_corpse_type_enable"), false);
             ToggleCorpseKey = config.Bind(AdvancedSection, Key("radar_corpse_shortcut"), new KeyboardShortcut(KeyCode.F11));
+            HideSearchedCorpse = config.Bind(AdvancedSection, Key("radar_corpse_hide_looted"), true);
             LootEnabled = config.Bind(AdvancedSection, Key("radar_loot_enable"), false);
             WishlistLootEnabled = config.Bind(AdvancedSection, Key("radar_wishlist_enable"), false);
             ToggleLootKey = config.Bind(AdvancedSection, Key("radar_loot_shortcut"), new KeyboardShortcut(KeyCode.F9));
@@ -112,6 +116,7 @@ namespace Radar
             LootColor = config.Bind(ColorSection, Key("radar_loot_blip_color"), new Color(0.9f, 0.5f, 0.5f));
             WishlistLootColor = config.Bind(ColorSection, Key("radar_wishlist_loot_blip_color"), new Color(0.9f, 0.8f, 0.5f));
             CorpseColor = config.Bind(ColorSection, Key("radar_corpse_blip_color"), new Color(0.5f, 0.5f, 0.5f));
+            SearchedCorpseColor = config.Bind(ColorSection, Key("radar_searched_corpse_color"), new Color(0f, 1f, 0f));
             BackgroundColor = config.Bind(ColorSection, Key("radar_background_color"), new Color(0f, 0.7f, 0.85f));
             MinefieldColor = config.Bind(ColorSection, Key("radar_minefield_color"), new Color(0.7f, 0.7f, 0.7f, 0.3f));
         }

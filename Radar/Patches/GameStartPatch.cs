@@ -1,6 +1,8 @@
 using EFT;
-using SPT.Reflection.Patching;
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
+using UnityEngine;
 
 namespace Radar.Patches
 {
@@ -8,13 +10,17 @@ namespace Radar.Patches
     public class GameStartPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod() =>
-            typeof(GameWorld).GetMethod("OnGameStarted", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            AccessTools.Method(typeof(GameWorld), "OnGameStarted");
 
         [PatchPostfix]
         private static void Postfix(GameWorld __instance)
         {
             RadarPlugin.Log.LogInfo("Game started, loading radar hud");
-            __instance.gameObject.AddComponent<InRaidRadarManager>();
+
+            // Keep the manager on its own child object so destroying it can never destroy GameWorld.
+            var managerObject = new GameObject("TyrianRadarManager");
+            managerObject.transform.SetParent(__instance.gameObject.transform);
+            managerObject.AddComponent<InRaidRadarManager>();
         }
     }
 }

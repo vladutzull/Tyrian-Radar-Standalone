@@ -1,8 +1,8 @@
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Radar
@@ -25,7 +25,7 @@ namespace Radar
 
         private readonly GameWorld _gameWorld;
         private readonly Player _player;
-        private readonly IReadOnlyDictionary<MongoID, EWishlistGroup>? _wishlist;
+        private readonly Il2CppSystem.Collections.Generic.IReadOnlyDictionary<MongoID, EWishlistGroup>? _wishlist;
 
         private readonly Dictionary<string, BlipOther> _blips = new Dictionary<string, BlipOther>();
 
@@ -49,7 +49,11 @@ namespace Radar
         {
             _gameWorld = gameWorld;
             _player = player;
-            _wishlist = player.Profile?.WishlistManager.GetWishlist();
+
+            Profile? profile = player.Profile;
+            _wishlist = profile != null && profile.WishlistManager != null
+                ? profile.WishlistManager.GetWishlist()
+                : null;
         }
 
         /// <summary>Rescans every item owner in the world and rebuilds the spatial index.</summary>
@@ -60,21 +64,32 @@ namespace Radar
             float xMin = float.MaxValue, xMax = float.MinValue;
             float zMin = float.MaxValue, zMax = float.MinValue;
 
+            var owners = new List<(IItemOwner Owner, Transform Transform)>();
+            foreach (var entry in _gameWorld.ItemOwners)
+            {
+                IItemOwner? owner = entry.Key;
+                Transform? transform = entry.Value.Transform;
+                if (owner == null || transform == null)
+                    continue;
+
+                owners.Add((owner, transform));
+            }
+
             // Reverse order keeps the last owner registered at a shared position, matching the game's
             // own draw order for stacked containers.
             var seenPositions = new HashSet<Vector3>();
-            foreach (var entry in _gameWorld.ItemOwners.Reverse())
+            for (int i = owners.Count - 1; i >= 0; i--)
             {
-                IItemOwner owner = entry.Key;
-                Transform transform = entry.Value.Transform;
+                IItemOwner owner = owners[i].Owner;
+                Transform transform = owners[i].Transform;
 
-                if (transform == null || owner.RootItem.Name.StartsWith(PlayerInventoryPrefix))
+                Item? rootItem = owner.RootItem;
+                if (rootItem == null || rootItem.Name.StartsWith(PlayerInventoryPrefix))
                     continue;
 
                 if (!owner.ContainerName.StartsWith(DrawerPrefix) && !seenPositions.Add(transform.position))
                     continue;
 
-                Item rootItem = owner.Items.First();
                 Add(owner.ID, rootItem, transform);
 
                 if (rootItem.IsContainer && !_containerTransforms.ContainsKey(owner.ID))
@@ -89,6 +104,13 @@ namespace Radar
                 xMax = Mathf.Max(xMax, position.x);
                 zMin = Mathf.Min(zMin, position.z);
                 zMax = Mathf.Max(zMax, position.z);
+            }
+
+            if (xMin > xMax || zMin > zMax)
+            {
+                _tree = null;
+                _lastScanTime = float.NegativeInfinity;
+                return;
             }
 
             _tree = new Quadtree(Rect.MinMaxRect(
@@ -109,6 +131,9 @@ namespace Radar
         /// </param>
         public void Add(string id, Item item, Transform transform, bool lazyUpdate = false)
         {
+            if (item == null || transform == null)
+                return;
+
             if (item.Name.StartsWith(PlayerInventoryPrefix))
                 return;
 
@@ -137,8 +162,9 @@ namespace Radar
 
         public void RemoveByKey(int key)
         {
-            LootItem item = _gameWorld.LootItems.GetByKey(key);
-            Remove(item.ItemId);
+            LootItem? item = _gameWorld.LootItems.GetByKey(key);
+            if (item != null)
+                Remove(item.ItemId);
         }
 
         public void Clear()
@@ -201,12 +227,16 @@ namespace Radar
             if (!wishlisted && !IsValuable(args.Item))
                 return;
 
+            Item? root = owner.RootItem;
+            if (root == null)
+                return;
+
             if (!_blips.ContainsKey(owner.ID))
             {
                 if (_containerTransforms.TryGetValue(owner.ID, out Transform transform))
-                    Add(owner.ID, owner.Items.First(), transform);
+                    Add(owner.ID, root, transform);
             }
-            else if (wishlisted && IsWishlisted(owner.Items.First()))
+            else if (wishlisted && IsWishlisted(root))
             {
                 SetKind(owner.ID, BlipKind.WishlistLoot);
             }
@@ -217,7 +247,10 @@ namespace Radar
             if (!IsWishlisted(args.Item) && !IsValuable(args.Item))
                 return;
 
-            Item root = owner.Items.First();
+            Item? root = owner.RootItem;
+            if (root == null)
+                return;
+
             bool stillWishlisted = IsWishlisted(root);
             bool stillValuable = IsValuable(root);
 

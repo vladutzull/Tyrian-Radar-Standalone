@@ -2,9 +2,8 @@ using BepInEx.Configuration;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Radar
@@ -15,13 +14,16 @@ namespace Radar
     /// </summary>
     public class HaloRadar : MonoBehaviour
     {
-        private const string FpsCameraName = "FPS Camera";
-
         /// <summary>Fire Mode sweeps players far more often, so muzzle flashes register promptly.</summary>
         private const float FireModeScanInterval = 0.1f;
 
         /// <summary>Slowest the pulse sweep may run, in seconds per revolution.</summary>
         private const float MinPulseInterval = 1f;
+
+        // Required by IL2CPP interop for injected Unity component types.
+        public HaloRadar(IntPtr pointer) : base(pointer)
+        {
+        }
 
         /// <summary>False until a raid is live, so the Harmony patches know not to call in.</summary>
         public bool InGame { get; private set; }
@@ -36,8 +38,9 @@ namespace Radar
         private ExfilTracker _exfil = null!;
 
         private bool _ready;
-        private Coroutine? _pulseCoroutine;
+        private bool _pulseOn;
         private float _pulseInterval = MinPulseInterval;
+        private float _pulsePhase;
         private float _lastPlayerScanTime;
 
         // --- Called by the Harmony patches -------------------------------------------------------
@@ -46,6 +49,18 @@ namespace Radar
             _loot.Add(id, item, transform, lazyUpdate);
 
         public void RemoveLootByKey(int key) => _loot.RemoveByKey(key);
+
+        public void RemoveLoot(string id) => _loot.Remove(id);
+
+        /// <summary>
+        /// Hides the dead-player X for the body that was just searched, so searched corpses can be
+        /// told apart from untouched ones. Attached by Patches.CorpseSearchedPatch.
+        /// </summary>
+        public void MarkCorpseSearched(string profileId)
+        {
+            if (_players.TryGetValue(profileId, out BlipPlayer blip))
+                blip.MarkSearched();
+        }
 
         public void UpdateFireTime(string profileId)
         {
@@ -72,16 +87,24 @@ namespace Radar
                 return;
             }
 
+            Transform? cameraTransform = InRaidRadarManager.PlayerCameraTransform;
+            if (cameraTransform == null)
+            {
+                RadarPlugin.Log.LogWarning("Player camera transform not available.");
+                Destroy(gameObject);
+                return;
+            }
+
             _player = _gameWorld.MainPlayer;
 
-            _layout = new RadarHudLayout(transform, GameObject.Find(FpsCameraName));
+            _layout = new RadarHudLayout(transform, cameraTransform);
             _loot = new LootTracker(_gameWorld, _player);
             _minefield = new MinefieldTracker(_gameWorld);
             _exfil = new ExfilTracker(_player);
 
             RadarRegion.FillColor = RadarConfig.MinefieldColor.Value;
 
-            ItemPricing.Init(this);
+            ItemPricing.Init();
 
             // Destroy() only takes effect at the end of the frame, so the bail-outs above still let
             // OnEnable and Update run once. This gate keeps them from touching half-built state.
@@ -116,7 +139,9 @@ namespace Radar
                 _layout.UpdateBorderRotation();
 
             _loot.Tick();
+            ItemPricing.Tick();
             Render(positionUpdate: ScanPlayers());
+            UpdatePulse();
 
             if (RadarConfig.CompassEnabled.Value)
                 _layout.TickCompass();
@@ -150,13 +175,7 @@ namespace Radar
 
             _lastPlayerScanTime = Time.time;
 
-            IEnumerable<Player> allPlayers = _gameWorld.AllPlayersEverExisted;
-
-            // Everyone is already tracked apart from us, so there is nothing to register.
-            if (allPlayers.Count() == _players.Count + 1)
-                return true;
-
-            foreach (Player player in allPlayers)
+            foreach (Player player in _gameWorld.AllPlayersEverExisted)
             {
                 if (player == null || player == _player)
                     continue;
@@ -235,35 +254,30 @@ namespace Radar
 
         private void TogglePulse(bool enable)
         {
-            StopPulse();
+            _pulseOn = enable;
+            _pulsePhase = 0f;
 
             if (enable)
-                _pulseCoroutine = StartCoroutine(PulseCoroutine());
+                _layout.SetPulseAngle(360f);
 
             _layout.SetPulseVisible(enable);
         }
 
         private void StopPulse()
         {
-            if (_pulseCoroutine == null) return;
-
-            StopCoroutine(_pulseCoroutine);
-            _pulseCoroutine = null;
+            _pulseOn = false;
         }
 
-        private IEnumerator PulseCoroutine()
+        private void UpdatePulse()
         {
-            while (true)
-            {
-                // One revolution per pulse interval, sweeping backwards from 360 to 0 degrees.
-                float t = 0f;
-                while (t < 1.0f)
-                {
-                    t += Time.deltaTime / _pulseInterval;
-                    _layout.SetPulseAngle((1f - t) * 360f);
-                    yield return null;
-                }
-            }
+            if (!_pulseOn) return;
+
+            // One revolution per pulse interval, sweeping backwards from 360 to 0 degrees.
+            _pulsePhase += Time.deltaTime / _pulseInterval;
+            if (_pulsePhase >= 1f)
+                _pulsePhase -= Mathf.Floor(_pulsePhase);
+
+            _layout.SetPulseAngle((1f - _pulsePhase) * 360f);
         }
     }
 }

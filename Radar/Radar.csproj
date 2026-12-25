@@ -1,17 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-	
+
 	<PropertyGroup>
-		<TargetFramework>net48</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
 		<AssemblyName>Tyrian-Radar</AssemblyName>
-		<DependencyVersion>4.1.1</DependencyVersion>
+		<RootNamespace>Radar</RootNamespace>
 		<Nullable>enable</Nullable>
+		<LangVersion>latest</LangVersion>
+		<!-- Location of the SPT 5.0 (IL2CPP) installation used for references and deployment. -->
+		<SptRoot Condition="'$(SptRoot)' == ''">F:\Joace\Tarkov5.0</SptRoot>
+		<DeployDir Condition="'$(DeployDir)' == ''">$(SptRoot)\BepInEx\plugins</DeployDir>
 		<!-- Version attributes come from PluginMetadata.cs so the version has one source. -->
 		<GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>
 		<GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
 		<GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
-	</PropertyGroup>
-	<PropertyGroup>
-    	<LangVersion>9</LangVersion>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
@@ -19,54 +20,92 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Reference Include="..\dependencies\$(DependencyVersion)\Assembly-CSharp.dll">
+		<Reference Include="BepInEx.Core">
+			<HintPath>$(SptRoot)\BepInEx\core\BepInEx.Core.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
-		<Reference Include="..\dependencies\$(DependencyVersion)\BepInEx.dll">
+		<Reference Include="BepInEx.Unity.IL2CPP">
+			<HintPath>$(SptRoot)\BepInEx\core\BepInEx.Unity.IL2CPP.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="0Harmony">
+			<HintPath>$(SptRoot)\BepInEx\core\0Harmony.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Il2CppInterop.Runtime">
+			<HintPath>$(SptRoot)\BepInEx\core\Il2CppInterop.Runtime.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Il2CppInterop.Common">
+			<HintPath>$(SptRoot)\BepInEx\core\Il2CppInterop.Common.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Assembly-CSharp">
+			<HintPath>$(SptRoot)\BepInEx\interop\Assembly-CSharp.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Il2Cppmscorlib">
+			<HintPath>$(SptRoot)\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Il2CppSystem">
+			<HintPath>$(SptRoot)\BepInEx\interop\Il2CppSystem.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Il2CppSystem.Core">
+			<HintPath>$(SptRoot)\BepInEx\interop\Il2CppSystem.Core.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="Comfort">
-			<HintPath>..\dependencies\Comfort.dll</HintPath>
+			<HintPath>$(SptRoot)\BepInEx\interop\Comfort.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Diz.Jobs">
+			<HintPath>$(SptRoot)\BepInEx\interop\Diz.Jobs.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="UnityEngine">
-			<HintPath>..\dependencies\UnityEngine.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
-		<Reference Include="UnityEngine.AssetBundleModule">
-			<HintPath>..\dependencies\UnityEngine.AssetBundleModule.dll</HintPath>
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="UnityEngine.CoreModule">
-			<HintPath>..\dependencies\UnityEngine.CoreModule.dll</HintPath>
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="UnityEngine.UI">
-			<HintPath>..\dependencies\UnityEngine.UI.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
-		<Reference Include="UnityEngine.ImageConversionModule">
-			<HintPath>..\dependencies\UnityEngine.ImageConversionModule.dll</HintPath>
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.UI.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="UnityEngine.UIModule">
-			<HintPath>..\dependencies\UnityEngine.UIModule.dll</HintPath>
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.UIModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.AssetBundleModule">
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.AssetBundleModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.ImageConversionModule">
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.ImageConversionModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.InputLegacyModule">
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.InputLegacyModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.IMGUIModule">
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.IMGUIModule.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="UnityEngine.PhysicsModule">
-			<HintPath>..\dependencies\UnityEngine.PhysicsModule.dll</HintPath>
+			<HintPath>$(SptRoot)\BepInEx\interop\UnityEngine.PhysicsModule.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
-		<Reference Include="spt-reflection">
-			<HintPath>..\dependencies\spt-reflection.dll</HintPath>
+		<Reference Include="SPTushonka.Reflection">
+			<HintPath>$(SptRoot)\BepInEx\plugins\sptushonka\SPTushonka.Reflection.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
-		<Reference Include="spt-common">
-			<HintPath>..\dependencies\spt-common.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
-		<Reference Include="Newtonsoft.Json">
-			<HintPath>..\dependencies\Newtonsoft.Json.dll</HintPath>
+		<Reference Include="SPTushonka.Common">
+			<HintPath>$(SptRoot)\BepInEx\plugins\sptushonka\SPTushonka.Common.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 	</ItemGroup>
@@ -77,4 +116,8 @@
 		<None Remove="bundle\**\*.png" />
 		<EmbeddedResource Include="bundle\**\*.png" />
 	</ItemGroup>
+
+	<Target Name="DeployPlugin" AfterTargets="Build" Condition="Exists('$(DeployDir)')">
+		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
+	</Target>
 </Project>
